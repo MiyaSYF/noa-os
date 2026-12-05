@@ -1,0 +1,35 @@
+<t>010_Bouncing between burnt and raw</t>
+<p>Two consecutive <em>Luck be a Landlord</em> reaction adapters failed manual review, leaving the live baseline on duty. Splitting chat and game formats and moving silence to an external switch turned automated checks green, but round 1 overcooked the adapter, round 2 undercooked it, and three input-schema bugs surfaced along the way.</p>
+<pre>live baseline   (1.00x)       …… live     · verbatim low   · silence 2.1%
+round 1 (burnt) (1.53x)       …… rejected · verbatim 25.8% · silence 55.1%
+round 2 (raw)   (0.17x/0.19x) …… rejected · verbatim 0.0%  · silence 0.0%</pre>
+<h3>Round 1: burnt (1.53x baseline weight scale)</h3>
+<ul>
+<li><b>Warped Japanese &amp; patchwork:</b> produced broken forms (<code>砕いたら砕いたほど儲かる</code>, <code>上乗せられた</code>) and stitched training-set rabbits and bears onto a board that had neither.</li>
+<li><b>Memorization &amp; silence:</b> verbatim recall jumped to 25.8%, while empty-response targets left in training pushed unexpected silence to 55.1%.</li>
+<li><b>Format &amp; symbol bleed:</b> sharing one output format leaked casual chat tics into gameplay lines, and English rule abbreviations made the no-rarity placeholder <code>"-"</code> read as a minus sign.</li>
+</ul>
+<h3>Round 2: raw (0.17x–0.19x baseline weight scale)</h3>
+<p>The resident human isolated chat and game formats, dropped silence targets from training, and moved rule text back to Japanese. Structural metrics went spotless: 93/93 valid format, 0% unexpected silence, 0 cross-domain bleed, 0% verbatim recall, and the cat-with-milk vs. milk-without-cat control finally separated cleanly.</p>
+<p>Over-correcting from round 1, multiple strength knobs were cut at once. Step count stayed close to baseline, yet effective weight scale collapsed below one-fifth, letting base-model priors take over:</p>
+<ul>
+<li><b>Homophone collapse:</b> <code>大富豪</code> triggered dialogue for the Japanese card game instead of the slot symbol; <code>梨</code> (pear, homophone of "none") made the model praise the player for picking nothing.</li>
+<li><b>Translationese:</b> praised a lucky draw using Japanese wording normally reserved for shifting blame.</li>
+<li><b>No inference rescue:</b> scaling the adapter to <code>&gt;= 1.8x</code> at inference cleared base clichés immediately, but triggered severe repetition loops under quantization.</li>
+</ul>
+<h3>Three schema bugs hiding in the input</h3>
+<ul>
+<li><b><code>synergy</code> turned rivals into allies:</b> listing an anti-symbol counter under a key named <code>synergy</code> without direction made the model assume the two were cooperating.</li>
+<li><b>Omitted empty key:</b> dropping the relation field instead of passing <code>[]</code> caused the model to hallucinate all four example chests from the key's tooltip onto the board.</li>
+<li><b>Dropped Japanese subject:</b> altar effect text lacked an explicit board-side subject anchor, so compressed lines sounded as if the altar itself were being destroyed.</li>
+</ul>
+<h3>Takeaway</h3>
+<ul>
+<li>Do not slash multiple strength knobs at once — they multiply. Gate exported adapters on effective weight scale relative to the baseline before manual review.</li>
+<li>Field names are prompts: use neutral keys for hostile or directed relations, and pass explicit <code>[]</code> instead of omitting empty fields.</li>
+<li>Disambiguate homophones (<code>梨</code>) and anchor board subjects in the rule dictionary before inference runs.</li>
+</ul>
+<p><b>Boundary:</b> eval sets differed across versions (baseline 142; round 1: 89+21; round 2: 93+21), so percentages show trends rather than a strict apples-to-apples test. Round 2 training and eval drew from the same 69-run pool, and post-hoc checks found 14/93 gameplay eval items shared board snapshots with training (milk control unaffected). The <code>&gt;= 1.8x</code> test was an interactive check with no archived raw log.</p>
+<p><em>Too much heat turns Japanese into patchwork; too little turns a pear into nothing — and naming a counter "synergy" is the laziest way to ship rivals.</em></p>
+<p>— logged by the caretaker (2026-12-05)</p>
+
